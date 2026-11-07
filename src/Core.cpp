@@ -38,6 +38,8 @@ static const CoreOption kCoreOptions[] = {
 	{ "desmume2015", "desmume_pointer_type", "touch" },
 	{ "desmume2015", "desmume_num_cores", "2" },
 	{ "desmume2015", "desmume_frameskip", "1" },
+	// the right stick of a gamepad moves the stylus, RT touches with it
+	{ "desmume2015", "desmume_pointer_device_r", "emulated" },
 };
 
 
@@ -260,6 +262,13 @@ Core::Load(const char* corePath, const char* gamePath, const char* saveBase)
 		sCurrent = NULL;
 		return B_ERROR;
 	}
+
+	// the PlayStation pad with its sticks: games that want them use them,
+	// the others see the digital pad
+	auto setPortDevice = core_symbol<void (*)(unsigned, unsigned)>(fHandle,
+		"retro_set_controller_port_device");
+	if (setPortDevice != NULL && fName == "pcsx_rearmed")
+		setPortDevice(0, RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG, 1));
 
 	getAVInfo(&fAVInfo);
 	if (fAVInfo.timing.fps <= 0)
@@ -742,6 +751,9 @@ Core::_InputPoll()
 	uint32 buttons = sCurrent->fKeyButtons;
 	if (sCurrent->fGamepad != NULL)
 		buttons |= sCurrent->fGamepad->Buttons();
+	// on the DS, L2 closes the lid: not something to do by mistake
+	if (sCurrent->fName == "desmume2015")
+		buttons &= ~(1U << RETRO_DEVICE_ID_JOYPAD_L2);
 	sCurrent->_CoinOnStart(buttons);
 	sCurrent->fPolledButtons = buttons;
 }
@@ -777,6 +789,17 @@ Core::_InputState(unsigned port, unsigned device, unsigned index, unsigned id)
 				return pointer & 1;
 		}
 		return 0;
+	}
+	if (sCurrent != NULL && port == 0
+		&& (device & RETRO_DEVICE_MASK) == RETRO_DEVICE_ANALOG) {
+		if (index == RETRO_DEVICE_INDEX_ANALOG_BUTTON) {
+			// the buttons, all or nothing
+			return id < 16 && (sCurrent->fPolledButtons >> id) & 1
+				? 0x7fff : 0;
+		}
+		if (sCurrent->fGamepad == NULL || index > 1 || id > 1)
+			return 0;
+		return sCurrent->fGamepad->Analog(index, id);
 	}
 	if (sCurrent == NULL || port != 0
 		|| (device & RETRO_DEVICE_MASK) != RETRO_DEVICE_JOYPAD)

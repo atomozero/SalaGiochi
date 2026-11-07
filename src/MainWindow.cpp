@@ -379,10 +379,12 @@ MainWindow::_PollPad()
 		_Current()->HandleAction(kActionUp);
 	if (pressed & bit(RETRO_DEVICE_ID_JOYPAD_DOWN))
 		_Current()->HandleAction(kActionDown);
-	if (pressed & (bit(RETRO_DEVICE_ID_JOYPAD_A)
+	// the button where the pad has its "OK": A on an Xbox pad is the
+	// RetroPad B, as the games see it
+	if (pressed & (bit(fGamepad->ConfirmButton())
 			| bit(RETRO_DEVICE_ID_JOYPAD_START)))
 		_Current()->HandleAction(kActionConfirm);
-	else if (pressed & bit(RETRO_DEVICE_ID_JOYPAD_B))
+	else if (pressed & bit(fGamepad->BackButton()))
 		_Current()->HandleAction(kActionBack);
 }
 
