@@ -126,8 +126,10 @@ MainWindow::MainWindow()
 	fLauncher = new LauncherView(fLibrary, fSettings, fSounds);
 	fGameView = new GameView;
 	fTimeUp = new TimeUpView;
+	fSleeping = new SleepingView;
 	fParents = new ParentsView(fLibrary, fSettings);
-	Screen* screens[] = { fLauncher, fGameView, fTimeUp, fParents };
+	Screen* screens[] = { fLauncher, fGameView, fTimeUp, fSleeping,
+		fParents };
 	for (Screen* screen : screens) {
 		screen->MoveTo(bounds.LeftTop());
 		screen->ResizeTo(bounds.Width(), bounds.Height());
@@ -421,6 +423,10 @@ MainWindow::MessageReceived(BMessage* message)
 			_Rescan();
 			_Show(fLauncher);
 			break;
+		case kMsgCloseSleeping:
+			fSounds.Back();
+			_Show(fSettings.MinutesLeft() > 0 ? (Screen*)fLauncher : fTimeUp);
+			break;
 		case kMsgOpenParents:
 			_OpenParents(true);
 			break;
@@ -478,9 +484,15 @@ MainWindow::_StartGame(int32 index)
 	}
 
 	const Game& game = fLibrary.GameAt(index);
+	if (game.trouble != kGameOK) {
+		_ShowSleeping(index);
+		return;
+	}
 	if (game.native) {
-		if (!_StartNative(game.path.String()))
-			beep();
+		if (!_StartNative(game.path.String())) {
+			fLibrary.SetDidNotStart(index);
+			_ShowSleeping(index);
+		}
 		return;
 	}
 
@@ -489,7 +501,8 @@ MainWindow::_StartGame(int32 index)
 			game.saveBase.String()) != B_OK) {
 		delete fCore;
 		fCore = NULL;
-		beep();
+		fLibrary.SetDidNotStart(index);
+		_ShowSleeping(index);
 		return;
 	}
 	fCore->SetVolume(fSettings.MaxVolume() / 100.0f);
@@ -506,6 +519,17 @@ MainWindow::_StartGame(int32 index)
 	delete fPlayRunner;
 	fPlayRunner = new BMessageRunner(BMessenger(this),
 		new BMessage(kMsgPlayTick), kPlayInterval);
+}
+
+
+/*!	"This game is sleeping", for a game that can not be played here. */
+void
+MainWindow::_ShowSleeping(int32 index)
+{
+	fSounds.Back();
+	fSleeping->SetGame(fLibrary.GameAt(index));
+	fLauncher->Invalidate();
+	_Show(fSleeping);
 }
 
 
@@ -676,7 +700,7 @@ MainWindow::_CloseParents()
 	fLauncher->GamesChanged();
 
 	Screen* next = fBeforeParents;
-	if (next == NULL || next == fParents)
+	if (next == NULL || next == fParents || next == fSleeping)
 		next = fLauncher;
 	if (next == fTimeUp && fSettings.MinutesLeft() > 0)
 		next = fLauncher;

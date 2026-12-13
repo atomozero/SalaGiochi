@@ -53,6 +53,16 @@ void		DrawClock(BView* view, BRect frame, rgb_color color);
 void		DrawPause(BView* view, BRect frame, rgb_color color);
 void		DrawMoon(BView* view, BRect frame, rgb_color color,
 				rgb_color background);
+// a padlock: the parents' area
+void		DrawLock(BView* view, BRect frame, rgb_color color);
+// the button to the parents' area, a padlock and "Parents", its right side at
+// \a right in the top bar; returns its frame
+BRect		ParentsButtonFrame(float right);
+void		DrawParentsButton(BView* view, BRect frame);
+// a round face asleep, eyes closed, with "z" rising from its top right
+// corner (they go a little out of \a frame)
+void		DrawSleepy(BView* view, BRect frame, rgb_color face,
+				rgb_color ink);
 
 }	// namespace Style
 

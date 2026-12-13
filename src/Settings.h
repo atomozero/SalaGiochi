@@ -12,6 +12,8 @@
 #include <string>
 
 
+struct Game;
+
 /*!	What the parents set, and the time played today. */
 class Settings {
 public:
@@ -30,8 +32,9 @@ public:
 			void				AddPlayed(float minutes);
 			int32				MinutesLeft();
 
-			bool				IsHidden(const char* game) const;
-			void				SetHidden(const char* game, bool hidden);
+			// by file name; names shown by older versions still count
+			bool				IsHidden(const Game& game) const;
+			void				SetHidden(const Game& game, bool hidden);
 
 private:
 			void				_CheckDay();

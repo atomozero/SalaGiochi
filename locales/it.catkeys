@@ -1,31 +1,42 @@
-1	italian	application/x-vnd.atomozero-SalaGiochi	3351878647
+1	italian	application/x-vnd.atomozero-SalaGiochi	3315282068
+Parents	Style		Genitori
 shown	Screens		visibile
+Today it doesn't want to wake up. Choose another one!	Screens		Oggi non vuole svegliarsi. Scegline un altro!
 Loudest volume	Screens		Volume massimo
 Choose	Launcher		Scegli
+%system% games need a faster computer than this one.	Screens		I giochi per %system% hanno bisogno di un computer più veloce di questo.
+too big for this computer	Launcher		troppo grande per questo computer
+Sleeping	Launcher		Dorme
+it does not start	Launcher		non parte
 Esc goes back to the games	Screens		Esc torna ai giochi
 Continue	Game		Continua
 Pause	Game		Pausa
+The emulator could not open this file.	Screens		L'emulatore non è riuscito ad aprire questo file.
 There are no games here yet	Launcher		Qui non c'è ancora nessun gioco
 hidden	Screens		nascosto
+Shh, it's sleeping	Launcher		Ssst, sta dormendo
+Shh, this game is sleeping	Screens		Ssst, questo gioco sta dormendo
 Other games	Game		Altri giochi
 The game is saved: next time it goes on from here	Game		Il gioco è salvato: si riparte da qui
 Play!	Launcher		Gioca!
+OK	Screens		OK
 Haiku game	Systems		Gioco per Haiku
 Parents' area	Screens		Area genitori
-That's enough playing for today!	Screens		Per oggi basta giocare!
-Play time per day	Screens		Tempo di gioco al giorno
 Back to the games	Screens		Torna ai giochi
+Play time per day	Screens		Tempo di gioco al giorno
+That's enough playing for today!	Screens		Per oggi basta giocare!
 saves	Paths		salvataggi
 names.txt	Paths		nomi.txt
 Parents can copy them to %folder%	Launcher		I genitori possono copiarli in %folder%
+It's too big for this computer. Choose another one!	Screens		È troppo grande per questo computer. Scegline un altro!
+Up and down choose, left and right change, Enter confirms	Screens		Su e giù scelgono, sinistra e destra cambiano, Invio conferma
 %minutes% min	Launcher		%minutes% min
 For grown-ups: how much is it?	Screens		Per i grandi: quanto fa?
-Up and down choose, left and right change, Enter confirms	Screens		Su e giù scelgono, sinistra e destra cambiano, Invio conferma
 Arcade	Systems		Sala giochi
 Quit to the desktop	Screens		Esci al desktop
 The games will wait for you tomorrow. The game is saved.	Screens		I giochi ti aspettano domani. Il gioco è salvato.
 Hello!	Launcher		Ciao!
-(%played% min used today)    ‹  %minutes% min  ›	Screens		(oggi usati %played% min)    ‹  %minutes% min  ›
 Games	Paths		Giochi
+(%played% min used today)    ‹  %minutes% min  ›	Screens		(oggi usati %played% min)    ‹  %minutes% min  ›
 covers	Paths		copertine
 All games	Launcher		Tutti i giochi

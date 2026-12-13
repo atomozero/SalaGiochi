@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <map>
 #include <string.h>
+#include <vector>
 
 #include <Application.h>
 #include <Bitmap.h>
@@ -22,6 +23,7 @@
 #include <Roster.h>
 #include <TranslationUtils.h>
 
+#include "GameFiles.h"
 #include "Paths.h"
 #include "Systems.h"
 
@@ -38,27 +40,6 @@ static const rgb_color kTileColors[] = {
 	{ 242, 179, 61, 255 },
 	{ 64, 190, 190, 255 },
 };
-
-
-static BString
-display_name(const char* fileName)
-{
-	BString name(fileName);
-	int32 dot = name.FindLast('.');
-	if (dot > 0)
-		name.Truncate(dot);
-	// "Some_Game (Europe) [!]" -> "Some Game"
-	int32 bracket = name.FindFirst(" (");
-	if (bracket > 0)
-		name.Truncate(bracket);
-	bracket = name.FindFirst(" [");
-	if (bracket > 0)
-		name.Truncate(bracket);
-	name.ReplaceAll('_', ' ');
-	if (name.Length() > 0)
-		name.SetByteAt(0, toupper(name.ByteAt(0)));
-	return name;
-}
 
 
 /*!	Names for files whose name can not be changed (the arcade sets), one per
@@ -89,6 +70,54 @@ read_names(const char* directory)
 	}
 	fclose(file);
 	return names;
+}
+
+
+/*!	A zip is an arcade set, unless it holds the game of a console this
+	computer can not run (those are shown, sleeping), or one for PicoDrive,
+	that opens zips itself (Mega Drive, 32X...).
+*/
+static const SystemInfo*
+zip_system(const char* path, const SystemInfo* arcade)
+{
+	for (const ZipEntry& entry : ReadZipDirectory(path)) {
+		BString leaf(entry.name);
+		int32 slash = leaf.FindLast('/');
+		if (slash >= 0)
+			leaf.Remove(0, slash + 1);
+		const SystemInfo* system = FindSystem(leaf.String());
+		if (system != NULL && (system->tooHeavy || (system->core != NULL
+				&& strcmp(system->core, "picodrive") == 0)))
+			return system;
+	}
+	return arcade;
+}
+
+
+/*!	A zip with the same game as a file next to it (the same name and size
+	inside): "Add games" unpacked it, the zip is not shown a second time.
+*/
+static bool
+unpacked_next_to(const char* zip, const char* directory)
+{
+	bool any = false;
+	for (const ZipEntry& entry : ReadZipDirectory(zip)) {
+		BString leaf(entry.name);
+		int32 slash = leaf.FindLast('/');
+		if (slash >= 0)
+			leaf.Remove(0, slash + 1);
+		const SystemInfo* system = FindSystem(leaf.String());
+		if (system == NULL || IsArcade(system))
+			continue;
+		BPath path(directory, leaf.String());
+		BEntry file(path.Path());
+		off_t size;
+		if (!file.Exists() || file.GetSize(&size) != B_OK
+			|| size != (off_t)entry.size)
+			return false;
+		any = true;
+	}
+	return any;
 }
 
 
@@ -167,6 +196,14 @@ GameLibrary::Scan()
 		if (system == NULL || leaf[0] == '.')
 			continue;
 
+		BPath path;
+		entry.GetPath(&path);
+		if (IsArcade(system)) {
+			if (unpacked_next_to(path.Path(), fDirectory.String()))
+				continue;
+			system = zip_system(path.Path(), system);
+		}
+
 		BString core;
 		if (system->core != NULL) {
 			core = _FindCore(system->core);
@@ -174,22 +211,36 @@ GameLibrary::Scan()
 				continue;
 		}
 
-		BPath path;
-		entry.GetPath(&path);
 		BString base(leaf, dot - leaf);
 
 		Game game;
 		auto named = names.find(BString(leaf).ToLower());
-		game.name = named != names.end() ? named->second : display_name(leaf);
+		game.name = named != names.end() ? named->second
+			: GameDisplayName(leaf);
 		game.path = path.Path();
 		game.core = core;
 		game.system = B_TRANSLATE_NOCOLLECT(system->system);
 		game.arcade = IsArcade(system);
-		game.native = system->core == NULL;
+		game.native = system->core == NULL && !system->tooHeavy;
+		game.trouble = system->tooHeavy ? kGameTooHeavy
+			: fDidNotStart.count(game.path) != 0 ? kGameDidNotStart : kGameOK;
 		game.saveBase = fSaveDirectory;
 		game.saveBase << "/" << base;
 		game.cover = load_cover(fDirectory.String(), base);
 		fGames.push_back(game);
+	}
+
+	// two versions of a game for the same console: their regions tell them
+	// apart ("Mario Kart DS (Europe)", "Mario Kart DS (USA, Australia)")
+	std::map<BString, int32> sameName;
+	for (const Game& game : fGames)
+		sameName[BString(game.name).ToLower() << "\t" << game.system]++;
+	for (Game& game : fGames) {
+		if (sameName[BString(game.name).ToLower() << "\t" << game.system] < 2)
+			continue;
+		BString region = GameRegion(BPath(game.path.String()).Leaf());
+		if (!region.IsEmpty())
+			game.name << " (" << region << ")";
 	}
 
 	std::sort(fGames.begin(), fGames.end(),
@@ -198,6 +249,16 @@ GameLibrary::Scan()
 		});
 	for (size_t i = 0; i < fGames.size(); i++)
 		fGames[i].color = kTileColors[i % B_COUNT_OF(kTileColors)];
+}
+
+
+void
+GameLibrary::SetDidNotStart(int32 index)
+{
+	if (index < 0 || index >= CountGames())
+		return;
+	fGames[index].trouble = kGameDidNotStart;
+	fDidNotStart.insert(fGames[index].path);
 }
 
 

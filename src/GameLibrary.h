@@ -9,10 +9,21 @@
 #include <GraphicsDefs.h>
 #include <String.h>
 
+#include <set>
 #include <vector>
 
 
 class BBitmap;
+
+
+/*!	Why a game shown can not be played: it is shown sleeping, and the
+	child is told so in a friendly way when choosing it.
+*/
+enum GameTrouble {
+	kGameOK,
+	kGameTooHeavy,		// a console too much for this computer
+	kGameDidNotStart,	// the emulator could not open it
+};
 
 
 struct Game {
@@ -25,6 +36,7 @@ struct Game {
 			BBitmap*			cover;		// may be NULL
 			bool				arcade;		// needs a coin before Start
 			bool				native;		// a Haiku program, see .gioco
+			GameTrouble			trouble;
 };
 
 
@@ -41,6 +53,9 @@ public:
 			int32				CountGames() const { return fGames.size(); }
 			const Game&			GameAt(int32 index) const
 									{ return fGames[index]; }
+			// it failed to start: it sleeps until SalaGiochi starts again
+			void				SetDidNotStart(int32 index);
+
 			const char*			Directory() const
 									{ return fDirectory.String(); }
 
@@ -52,6 +67,7 @@ private:
 			BString				fSaveDirectory;
 			std::vector<BString> fCoreDirectories;
 			std::vector<Game>	fGames;
+			std::set<BString>	fDidNotStart;	// paths
 };
 
 

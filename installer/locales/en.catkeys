@@ -1,20 +1,40 @@
-1	english	application/x-vnd.atomozero-SalaGiochi-Installer	939526585
-saves	Paths		saves
-names.txt	Paths		names.txt
-%name%: cover found	Installer		%name%: cover found
-%name%: no cover found	Installer		%name%: no cover found
+1	english	application/x-vnd.atomozero-SalaGiochi-Installer	2978008347
+%name%: it can't be moved to the Trash	Installer		%name%: it can't be moved to the Trash
+%name%: moved to the Trash (%other% stays)	Installer		%name%: moved to the Trash (%other% stays)
 Drop the games here: files, zip or 7z archives and folders. They are copied to the %folder% folder in your home, with the picture of the box when one can be found, and SalaGiochi shows them right away.	Installer		Drop the games here: files, zip or 7z archives and folders. They are copied to the %folder% folder in your home, with the picture of the box when one can be found, and SalaGiochi shows them right away.
+%name%: no cover found	Installer		%name%: no cover found
 No new games.	Installer		No new games.
 %name%: added (%system%)	Installer		%name%: added (%system%)
+Still copying: the window closes by itself when it's done.	Installer		Still copying: the window closes by itself when it's done.
+Skip	Installer		Skip
+Close	Installer		Close
+{0, plural, one{One game is there twice, the same:}other{# games are there twice, the same:}}	Installer		{0, plural, one{One game is there twice, the same:}other{# games are there twice, the same:}}
+%name%: too big for this computer, it is shown sleeping	Installer		%name%: too big for this computer, it is shown sleeping
+{0, plural, one{One new game.} other{# new games.}}	Installer		{0, plural, one{One new game.} other{# new games.}}
+%name%: it's already there, the same, as %other%	Installer		%name%: it's already there, the same, as %other%
+%name%: not a game SalaGiochi knows	Installer		%name%: not a game SalaGiochi knows
+%other%: moved to the Trash	Installer		%other%: moved to the Trash
+No duplicates: every game is there once.	Installer		No duplicates: every game is there once.
+Add games	System name		Add games
+Looking for games that are there twice…	Installer		Looking for games that are there twice…
+Haiku game	Systems		Haiku game
+saves	Paths		saves
+names.txt	Paths		names.txt
+Remove duplicates	Installer		Remove duplicates
+%name%: cover found	Installer		%name%: cover found
+%name%: skipped, %other% stays	Installer		%name%: skipped, %other% stays
 %name%: it can't be copied (%error%)	Installer		%name%: it can't be copied (%error%)
 %name%: the archive can't be read	Installer		%name%: the archive can't be read
+Remove duplicates…	Installer		Remove duplicates…
+Replace	Installer		Replace
 Arcade	Systems		Arcade
-Close	Installer		Close
+Keep both	Installer		Keep both
+\"%name%\" is another version of \"%other%\", that is already there.\n\nWhat do you want to do?	Installer		\"%name%\" is another version of \"%other%\", that is already there.\n\nWhat do you want to do?
 Games	Paths		Games
 covers	Paths		covers
-{0, plural, one{One new game.} other{# new games.}}	Installer		{0, plural, one{One new game.} other{# new games.}}
-%name%: not a game SalaGiochi knows	Installer		%name%: not a game SalaGiochi knows
+Move the extra copies to the Trash? The saved games stay.	Installer		Move the extra copies to the Trash? The saved games stay.
+Move to the Trash	Installer		Move to the Trash
+Cancel	Installer		Cancel
 %name%: it's already there	Installer		%name%: it's already there
-Add games	System name		Add games
+Another version	Installer		Another version
 %name%: there is no game inside	Installer		%name%: there is no game inside
-Haiku game	Systems		Haiku game

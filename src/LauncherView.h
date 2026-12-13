@@ -45,6 +45,7 @@ private:
 			void				_DrawCategory(BRect bounds);
 			BRect				_TileFrame(float distance) const;
 			void				_DrawTopBar(BRect bounds);
+			BRect				_ParentsFrame(BRect bounds) const;
 			void				_DrawTile(int32 index, BRect frame,
 									float closeness);
 			void				_DrawCover(const BBitmap* cover, BRect frame);

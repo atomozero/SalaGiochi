@@ -20,6 +20,7 @@ enum {
 	kMsgSettingsChanged	= 'sets',
 	kMsgNativeEnded		= 'nend',	// a Haiku game was closed
 	kMsgRescan			= 'rscn',	// from the installer: new games
+	kMsgCloseSleeping	= 'clsl',	// back from "this game is sleeping"
 };
 
 

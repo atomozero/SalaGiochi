@@ -22,9 +22,10 @@ OBJECTS := $(patsubst src/%.cpp,$(OBJDIR)/%.o,$(SOURCES))
 # "Add games": the parents drop game files on it
 INSTALLER := AddGames
 INSTALLER_SIGNATURE := application/x-vnd.atomozero-SalaGiochi-Installer
-INSTALLER_SOURCES := installer/Installer.cpp src/Systems.cpp src/Paths.cpp
+INSTALLER_SOURCES := installer/Installer.cpp src/Systems.cpp src/Paths.cpp \
+	src/GameFiles.cpp
 INSTALLER_OBJECTS := $(OBJDIR)/installer/Installer.o $(OBJDIR)/Systems.o \
-	$(OBJDIR)/Paths.o
+	$(OBJDIR)/Paths.o $(OBJDIR)/GameFiles.o
 INSTALLER_LANGUAGES := $(basename $(notdir $(filter-out installer/locales/en.catkeys,$(wildcard installer/locales/*.catkeys))))
 
 CXXFLAGS += -O2 -Wall -Wno-multichar -std=gnu++17 $(ARCHFLAGS)

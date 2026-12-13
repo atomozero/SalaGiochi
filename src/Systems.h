@@ -14,6 +14,8 @@ struct SystemInfo {
 	const char*	core;		// the libretro core, NULL for Haiku games
 	const char*	system;		// to show, marked for translation
 	const char*	thumbnails;	// the libretro-thumbnails repository, or NULL
+	bool		tooHeavy;	// known, but too much for this computer: shown
+							// as sleeping, never started
 };
 
 

@@ -66,6 +66,96 @@ TimeUpView::Draw(BRect updateRect)
 		B_TRANSLATE("The games will wait for you tomorrow. The game is saved."),
 		BRect(0, top + 280, bounds.right, top + 320), Font(26, false),
 		(rgb_color){ 207, 224, 245, 255 });
+
+	// the parents can give more time
+	DrawParentsButton(this, ParentsButtonFrame(bounds.right - 32));
+}
+
+
+void
+TimeUpView::MouseDown(BPoint where)
+{
+	if (ParentsButtonFrame(LayoutBounds().right - 32).Contains(
+			ToLayout(where)))
+		Window()->PostMessage(kMsgOpenParents);
+}
+
+
+//	#pragma mark -
+
+
+SleepingView::SleepingView()
+	:
+	Screen("sleeping"),
+	fTrouble(kGameOK)
+{
+	SetViewColor(B_TRANSPARENT_COLOR);
+}
+
+
+void
+SleepingView::SetGame(const Game& game)
+{
+	fSystem = game.system;
+	fTrouble = game.trouble;
+	Invalidate();
+}
+
+
+void
+SleepingView::Draw(BRect updateRect)
+{
+	SetScale(LayoutScale());
+	BRect bounds = LayoutBounds();
+	SetHighColor(kNightLight);
+	FillRect(bounds);
+
+	// a face asleep in a soft glow
+	float centerX = bounds.Width() / 2;
+	float top = bounds.Height() / 2 - 220;
+	BRect face(centerX - 80, top + 50, centerX + 80, top + 210);
+	FillRound(this, face.InsetByCopy(-22, -22), 107,
+		(rgb_color){ 207, 224, 245, 40 });
+	DrawSleepy(this, face, (rgb_color){ 207, 224, 245, 255 }, kNight);
+
+	DrawCentered(this, B_TRANSLATE("Shh, this game is sleeping"),
+		BRect(0, top + 235, bounds.right, top + 300), Font(50), kWhite);
+	const char* line = fTrouble == kGameTooHeavy
+		? B_TRANSLATE("It's too big for this computer. Choose another one!")
+		: B_TRANSLATE("Today it doesn't want to wake up. Choose another one!");
+	DrawCentered(this, line, BRect(0, top + 305, bounds.right, top + 345),
+		Font(26, false), (rgb_color){ 207, 224, 245, 255 });
+
+	// for the grown-ups, smaller
+	BString grownUps;
+	if (fTrouble == kGameTooHeavy) {
+		grownUps = B_TRANSLATE(
+			"%system% games need a faster computer than this one.");
+		grownUps.ReplaceFirst("%system%", fSystem.String());
+	} else {
+		grownUps = B_TRANSLATE(
+			"The emulator could not open this file.");
+	}
+	DrawCentered(this, grownUps.String(),
+		BRect(0, top + 360, bounds.right, top + 390), Font(18, false), kMist);
+
+	BRect ok(centerX - 60, top + 420, centerX + 60, top + 476);
+	FillButton(this, ok, 28, kGreen, kGreenShadow);
+	DrawCentered(this, B_TRANSLATE("OK"), ok, Font(30), kWhite);
+}
+
+
+void
+SleepingView::MouseDown(BPoint where)
+{
+	Window()->PostMessage(kMsgCloseSleeping);
+}
+
+
+void
+SleepingView::HandleAction(Action action)
+{
+	Window()->PostMessage(kMsgCloseSleeping);
 }
 
 
@@ -232,7 +322,7 @@ ParentsView::Draw(BRect updateRect)
 		} else if (game < fLibrary.CountGames()) {
 			const Game& entry = fLibrary.GameAt(game);
 			label << entry.name << "  ·  " << entry.system;
-			hidden = fSettings.IsHidden(entry.name.String());
+			hidden = fSettings.IsHidden(entry);
 			value = hidden ? B_TRANSLATE("hidden") : B_TRANSLATE("shown");
 		} else if (game == fLibrary.CountGames()) {
 			label = B_TRANSLATE("Back to the games");
@@ -340,8 +430,8 @@ ParentsView::_Activate(int32 line)
 	if (line < 2)
 		return;
 	if (game < fLibrary.CountGames()) {
-		const char* name = fLibrary.GameAt(game).name.String();
-		fSettings.SetHidden(name, !fSettings.IsHidden(name));
+		const Game& entry = fLibrary.GameAt(game);
+		fSettings.SetHidden(entry, !fSettings.IsHidden(entry));
 		Window()->PostMessage(kMsgSettingsChanged);
 	} else if (game == fLibrary.CountGames())
 		Window()->PostMessage(kMsgCloseParents);

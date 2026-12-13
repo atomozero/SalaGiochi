@@ -1,0 +1,25 @@
+--- ../libretro.c.orig
++++ platform/libretro/libretro.c
+@@ -222,6 +222,12 @@
+ 
+ /* functions called by the core */
+ 
++#ifdef __HAIKU__
++/* not <image.h>: libretro-common has one too */
++#include <kernel/image.h>
++#include <sys/mman.h>
++#endif
++
+ void cache_flush_d_inval_i(void *start, void *end)
+ {
+ #ifdef __arm__
+@@ -236,6 +242,9 @@
+    ctr_flush_invalidate_cache();
+ #elif defined(VITA)
+    sceKernelSyncVMDomain(sceBlock, start, len);
++#elif defined(__HAIKU__)
++   /* __clear_cache() does nothing on Haiku */
++   clear_caches(start, len, B_FLUSH_DCACHE | B_INVALIDATE_ICACHE);
+ #else
+    (void)len;
+    __clear_cache(start, end);

@@ -56,6 +56,7 @@ screens, nothing a child can break.
 | Game Boy (Color)   | .gb   .gbc                    | gambatte        |
 | Game Boy Advance   | .gba                          | gpsp            |
 | Mega Drive         | .md   .gen  .smd              | picodrive       |
+| 32X                | .32x                          | picodrive       |
 | Master System      | .sms                          | picodrive       |
 | Game Gear          | .gg                           | picodrive       |
 | Super Nintendo     | .sfc  .smc                    | snes9x2005      |
@@ -67,6 +68,11 @@ screens, nothing a child can break.
 | Haiku games        | .gioco  (see below)           | the game itself |
 '--------------------'-------------------------------'-----------------'
 ```
+
+Games for a console that is too much for the computer (the Atari Jaguar
+today), and games whose core could not start them, stay on the wall, asleep:
+a dimmed tile with a sleeping face. Choosing one says, kindly, that it is
+sleeping, and nothing starts.
 
 ```
   +------------------------------------------------------------+
@@ -102,17 +108,29 @@ screens, nothing a child can break.
         '----------------------------'
 ```
 
-Behind a multiplication, with the mouse or the gamepad:
+Click **Parents** (the padlock, top right; also on the "enough for today"
+screen), answer the multiplication, and change:
 
 - **minutes a day**: when they are over, the games stop for today;
 - **the highest volume**;
 - **hidden games**: the ones that are not for now.
+
+Without the mouse: hold **Select + Start** on the gamepad for five seconds, or
+**Ctrl + Alt + G** on the keyboard for three (no question then). A wrong
+answer goes straight back to the games.
 
 ### Adding games
 
 Drop the game files on **Add games** (the sun with a `+`, on the desktop): each
 one goes to the folder of its console, inside the **Games** folder of your home
 (`~/Games`, or its name in the language of the system).
+
+A game that is already there, byte for byte (even under another name, or
+inside a zip), is not copied again. Another version of a game that is there
+(another region, another revision) asks first: skip it, replace the old one
+(it goes to the Trash), or keep both. **Remove duplicates...** moves to the
+Trash the copies that are there twice, and the zips whose games are there
+unpacked too; the saved games stay.
 
 ### Haiku games: `.gioco`
 
@@ -139,7 +157,9 @@ make CXX=arm-unknown-haiku-g++ \
 ```
 
 `pcsx_rearmed-haiku.patch` holds the changes that let the PlayStation core
-build on Haiku. The cores themselves are separate projects, each with its own
+build on Haiku, and `picodrive-haiku.patch` those that let the 32X run in
+PicoDrive: its recompiler needs `clear_caches()`, because `__clear_cache()`
+does nothing on ARM Haiku. The cores themselves are separate projects, each with its own
 license: the list, with where to find their sources, is in
 [CORES.md](https://github.com/atomozero/Toshiba_AC100/blob/main/packaging/salagiochi/CORES.md)
 of the Toshiba AC100 project, where SalaGiochi is packaged.

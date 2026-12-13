@@ -6,6 +6,7 @@
 #define OTHER_SCREENS_H
 
 
+#include "GameLibrary.h"
 #include "Screen.h"
 
 
@@ -21,7 +22,27 @@ public:
 								TimeUpView();
 
 	virtual	void				Draw(BRect updateRect);
+	virtual	void				MouseDown(BPoint where);
 	virtual	void				HandleAction(Action action) {}
+};
+
+
+/*!	"This game is sleeping": a game chosen that this computer can not run,
+	or that did not start. Any key, button or click goes back to the games.
+*/
+class SleepingView : public Screen {
+public:
+								SleepingView();
+
+			void				SetGame(const Game& game);
+
+	virtual	void				Draw(BRect updateRect);
+	virtual	void				MouseDown(BPoint where);
+	virtual	void				HandleAction(Action action);
+
+private:
+			BString				fSystem;
+			GameTrouble			fTrouble;
 };
 
 

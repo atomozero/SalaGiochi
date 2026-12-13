@@ -21,6 +21,7 @@ class Gamepad;
 class LauncherView;
 class ParentsView;
 class TimeUpView;
+class SleepingView;
 
 
 class MainWindow : public BWindow {
@@ -38,6 +39,7 @@ private:
 			void				_Show(Screen* screen);
 			Screen*				_Current() const { return fCurrent; }
 			void				_StartGame(int32 index);
+			void				_ShowSleeping(int32 index);
 			void				_StopGame();
 			bool				_StartNative(const char* path);
 			void				_StopNative();
@@ -60,6 +62,7 @@ private:
 			LauncherView*		fLauncher;
 			GameView*			fGameView;
 			TimeUpView*			fTimeUp;
+			SleepingView*		fSleeping;
 			ParentsView*		fParents;
 			Screen*				fCurrent;
 			Screen*				fBeforeParents;

@@ -21,7 +21,9 @@
 
 #include <vector>
 
+#include <Alert.h>
 #include <Application.h>
+#include <Autolock.h>
 #include <Button.h>
 #include <Catalog.h>
 #include <Directory.h>
@@ -29,6 +31,7 @@
 #include <File.h>
 #include <FindDirectory.h>
 #include <LayoutBuilder.h>
+#include <Locker.h>
 #include <Path.h>
 #include <ScrollView.h>
 #include <String.h>
@@ -37,6 +40,7 @@
 #include <TextView.h>
 #include <Window.h>
 
+#include "../src/GameFiles.h"
 #include "../src/Messages.h"
 #include "../src/Paths.h"
 #include "../src/Systems.h"
@@ -54,6 +58,11 @@ static const char* kThumbnails
 
 static const uint32 kMsgLog = 'log ';
 static const uint32 kMsgDone = 'done';
+static const uint32 kMsgDuplicates = 'dupl';
+
+// one job at a time: the drops share the folder they unpack in, and the
+// duplicates are looked for in a folder that does not change meanwhile
+static BLocker sJobLock("installer");
 
 
 //	#pragma mark - helpers
@@ -186,6 +195,78 @@ copy_file(const char* source, const char* target)
 }
 
 
+//	#pragma mark - duplicates
+
+
+/*!	"Remove duplicates": finds the games that are there twice, asks, and
+	moves the extra copies to the Trash.
+*/
+static status_t
+remove_duplicates(void* data)
+{
+	BMessenger window = *(BMessenger*)data;
+	delete (BMessenger*)data;
+	BAutolock locker(sJobLock);
+
+	auto log = [&window](const BString& text) {
+		BMessage message(kMsgLog);
+		message.AddString("text", text);
+		window.SendMessage(&message);
+	};
+
+	BString games = GamesDirectory();
+	log(B_TRANSLATE("Looking for games that are there twice…"));
+	std::vector<Duplicate> duplicates = FindDuplicates(games.String());
+	int32 removed = 0;
+	if (duplicates.empty())
+		log(B_TRANSLATE("No duplicates: every game is there once."));
+	else {
+		BString list;
+		for (size_t i = 0; i < duplicates.size(); i++) {
+			if (i == 12) {
+				list << "…\n";
+				break;
+			}
+			list << "• " << BPath(duplicates[i].path.String()).Leaf() << "\n";
+		}
+		static BStringFormat format(B_TRANSLATE("{0, plural, "
+			"one{One game is there twice, the same:}"
+			"other{# games are there twice, the same:}}"));
+		BString question;
+		format.Format(question, (int32)duplicates.size());
+		question << "\n\n" << list << "\n"
+			<< B_TRANSLATE("Move the extra copies to the Trash? The saved "
+				"games stay.");
+		BAlert* alert = new BAlert(B_TRANSLATE("Remove duplicates"),
+			question.String(), B_TRANSLATE("Cancel"),
+			B_TRANSLATE("Move to the Trash"), NULL, B_WIDTH_AS_USUAL,
+			B_WARNING_ALERT);
+		alert->SetShortcut(0, B_ESCAPE);
+		if (alert->Go() == 1) {
+			for (const Duplicate& duplicate : duplicates) {
+				BString leaf(BPath(duplicate.path.String()).Leaf());
+				BString text;
+				if (MoveToTrash(duplicate.path.String()) == B_OK) {
+					text = B_TRANSLATE("%name%: moved to the Trash (%other% "
+						"stays)");
+					removed++;
+				} else
+					text = B_TRANSLATE("%name%: it can't be moved to the Trash");
+				text.ReplaceFirst("%name%", leaf.String());
+				text.ReplaceFirst("%other%", duplicate.keptName.String());
+				log(text);
+			}
+		}
+	}
+	if (removed > 0)
+		BMessenger(kSalaGiochi).SendMessage(kMsgRescan);
+	BMessage done(kMsgDone);
+	done.AddBool("duplicates", true);
+	window.SendMessage(&done);
+	return B_OK;
+}
+
+
 //	#pragma mark - Installer
 
 
@@ -204,6 +285,7 @@ private:
 									const char* name);
 			void				_InstallArchive(const char* path,
 									const char* name);
+			void				_RemoveLeftovers();
 			bool				_CopyGame(const char* source, const char* name);
 			void				_CopyCueTracks(const char* cue);
 			void				_GetCover(const char* name);
@@ -231,7 +313,10 @@ Installer::Installer(BMessenger window, const std::vector<entry_ref>& refs)
 status_t
 Installer::Run(void* data)
 {
+	BAutolock locker(sJobLock);
+
 	Installer* installer = (Installer*)data;
+	installer->_RemoveLeftovers();
 	for (const entry_ref& ref : installer->fRefs)
 		installer->_Install(ref, 0);
 
@@ -389,6 +474,29 @@ Installer::_InstallArchive(const char* path, const char* name)
 }
 
 
+/*!	What a copy cut short left behind (the window closed, the computer
+	turned off): the unpacked archive and the half copied files.
+*/
+void
+Installer::_RemoveLeftovers()
+{
+	BString temporary(fGames);
+	temporary << "/.installing";
+	if (BEntry(temporary.String()).Exists())
+		run({ "rm", "-rf", temporary });
+
+	BDirectory directory(fGames.String());
+	BEntry entry;
+	while (directory.GetNextEntry(&entry) == B_OK) {
+		char name[B_FILE_NAME_LENGTH];
+		entry.GetName(name);
+		BString leaf(name);
+		if (leaf.StartsWith(".") && leaf.EndsWith(".part"))
+			entry.Remove();
+	}
+}
+
+
 bool
 Installer::_CopyGame(const char* source, const char* name)
 {
@@ -401,6 +509,47 @@ Installer::_CopyGame(const char* source, const char* name)
 		_Log(text.String());
 		return false;
 	}
+
+	// the same game under another name, or inside a zip already there
+	BString identical = FindIdentical(fGames.String(), source);
+	if (!identical.IsEmpty()) {
+		text = B_TRANSLATE("%name%: it's already there, the same, as %other%");
+		text.ReplaceFirst("%name%", name);
+		text.ReplaceFirst("%other%", identical.String());
+		_Log(text.String());
+		return false;
+	}
+
+	// another version of it (another region): the parents choose
+	BString other = FindOtherVersion(fGames.String(), name);
+	if (!other.IsEmpty()) {
+		BString question(B_TRANSLATE("\"%name%\" is another version of "
+			"\"%other%\", that is already there.\n\nWhat do you want to do?"));
+		question.ReplaceFirst("%name%", name);
+		question.ReplaceFirst("%other%", other.String());
+		BAlert* alert = new BAlert(B_TRANSLATE("Another version"),
+			question.String(), B_TRANSLATE("Skip"), B_TRANSLATE("Replace"),
+			B_TRANSLATE("Keep both"), B_WIDTH_AS_USUAL, B_IDEA_ALERT);
+		alert->SetShortcut(0, B_ESCAPE);
+		int32 choice = alert->Go();
+		if (choice == 0) {
+			text = B_TRANSLATE("%name%: skipped, %other% stays");
+			text.ReplaceFirst("%name%", name);
+			text.ReplaceFirst("%other%", other.String());
+			_Log(text.String());
+			return false;
+		}
+		if (choice == 1) {
+			BString otherPath(fGames);
+			otherPath << "/" << other;
+			if (MoveToTrash(otherPath.String()) == B_OK) {
+				text = B_TRANSLATE("%other%: moved to the Trash");
+				text.ReplaceFirst("%other%", other.String());
+				_Log(text.String());
+			}
+		}
+	}
+
 	status_t status = copy_file(source, target.String());
 	if (status != B_OK) {
 		text = B_TRANSLATE("%name%: it can't be copied (%error%)");
@@ -416,6 +565,12 @@ Installer::_CopyGame(const char* source, const char* name)
 	text.ReplaceFirst("%system%",
 		B_TRANSLATE_NOCOLLECT_ALL(system->system, "Systems", NULL));
 	_Log(text.String());
+	if (system->tooHeavy) {
+		text = B_TRANSLATE("%name%: too big for this computer, it is shown "
+			"sleeping");
+		text.ReplaceFirst("%name%", name);
+		_Log(text.String());
+	}
 	fInstalled++;
 	return true;
 }
@@ -551,12 +706,14 @@ public:
 								InstallerWindow();
 
 	virtual	void				MessageReceived(BMessage* message);
+	virtual	bool				QuitRequested();
 			void				Install(BMessage* refs);
 
 private:
 			BTextView*			fLog;
 			BButton*			fClose;
 			int32				fRunning;
+			bool				fQuitWhenDone;
 };
 
 
@@ -564,7 +721,8 @@ InstallerWindow::InstallerWindow()
 	:
 	BWindow(BRect(100, 100, 620, 460), B_TRANSLATE_SYSTEM_NAME("Add games"),
 		B_TITLED_WINDOW, B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
-	fRunning(0)
+	fRunning(0),
+	fQuitWhenDone(false)
 {
 	BTextView* help = new BTextView("help");
 	help->MakeEditable(false);
@@ -585,12 +743,15 @@ InstallerWindow::InstallerWindow()
 
 	fClose = new BButton("close", B_TRANSLATE("Close"),
 		new BMessage(B_QUIT_REQUESTED));
+	BButton* duplicates = new BButton("duplicates",
+		B_TRANSLATE("Remove duplicates…"), new BMessage(kMsgDuplicates));
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL)
 		.SetInsets(B_USE_WINDOW_SPACING)
 		.Add(help)
 		.Add(scroll)
 		.AddGroup(B_HORIZONTAL)
+			.Add(duplicates)
 			.AddGlue()
 			.Add(fClose)
 		.End();
@@ -614,9 +775,30 @@ InstallerWindow::MessageReceived(BMessage* message)
 			fLog->ScrollToOffset(fLog->TextLength());
 			break;
 		}
+		case kMsgDuplicates:
+		{
+			BMessenger* messenger = new BMessenger(this);
+			thread_id thread = spawn_thread(&remove_duplicates, "duplicates",
+				B_NORMAL_PRIORITY, messenger);
+			if (thread < 0) {
+				delete messenger;
+				break;
+			}
+			fRunning++;
+			resume_thread(thread);
+			break;
+		}
 		case kMsgDone:
 		{
 			fRunning--;
+			if (fRunning == 0 && fQuitWhenDone) {
+				PostMessage(B_QUIT_REQUESTED);
+				break;
+			}
+			if (message->GetBool("duplicates", false)) {
+				fLog->Insert(fLog->TextLength(), "\n", 1);
+				break;
+			}
 			int32 installed = message->GetInt32("installed", 0);
 			BString text;
 			if (installed == 0)
@@ -634,6 +816,27 @@ InstallerWindow::MessageReceived(BMessage* message)
 		default:
 			BWindow::MessageReceived(message);
 	}
+}
+
+
+/*!	Closing while games are copied would leave them half copied: the window
+	closes once they are all there.
+*/
+bool
+InstallerWindow::QuitRequested()
+{
+	if (fRunning == 0)
+		return true;
+	if (!fQuitWhenDone) {
+		fQuitWhenDone = true;
+		fClose->SetEnabled(false);
+		BString text(B_TRANSLATE("Still copying: the window closes by itself "
+			"when it's done."));
+		text << "\n";
+		fLog->Insert(fLog->TextLength(), text.String(), text.Length());
+		fLog->ScrollToOffset(fLog->TextLength());
+	}
+	return false;
 }
 
 

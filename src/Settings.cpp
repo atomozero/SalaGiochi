@@ -15,6 +15,9 @@
 #include <Message.h>
 #include <Path.h>
 
+#include "GameFiles.h"
+#include "GameLibrary.h"
+
 
 static const char* kSettingsName = "SalaGiochi_settings";
 
@@ -134,20 +137,37 @@ Settings::MinutesLeft()
 }
 
 
-bool
-Settings::IsHidden(const char* game) const
+static BString
+file_name(const Game& game)
 {
-	return fHidden.find(game) != fHidden.end();
+	BString name = game.path;
+	int32 slash = name.FindLast('/');
+	if (slash >= 0)
+		name.Remove(0, slash + 1);
+	return name;
+}
+
+
+bool
+Settings::IsHidden(const Game& game) const
+{
+	BString file = file_name(game);
+	return fHidden.count(file.String()) > 0
+		|| fHidden.count(game.name.String()) > 0
+		|| fHidden.count(GameDisplayName(file).String()) > 0;
 }
 
 
 void
-Settings::SetHidden(const char* game, bool hidden)
+Settings::SetHidden(const Game& game, bool hidden)
 {
+	BString file = file_name(game);
+	fHidden.erase(game.name.String());
+	fHidden.erase(GameDisplayName(file).String());
 	if (hidden)
-		fHidden.insert(game);
+		fHidden.insert(file.String());
 	else
-		fHidden.erase(game);
+		fHidden.erase(file.String());
 }
 
 

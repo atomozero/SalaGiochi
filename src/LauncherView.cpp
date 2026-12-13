@@ -82,7 +82,7 @@ bool
 LauncherView::_IsVisible(int32 index) const
 {
 	const Game& game = fLibrary.GameAt(index);
-	return !fSettings.IsHidden(game.name.String())
+	return !fSettings.IsHidden(game)
 		&& (fCategory.IsEmpty() || game.system == fCategory);
 }
 
@@ -123,7 +123,7 @@ LauncherView::_Categories() const
 	std::vector<BString> categories;
 	for (int32 i = 0; i < fLibrary.CountGames(); i++) {
 		const Game& game = fLibrary.GameAt(i);
-		if (fSettings.IsHidden(game.name.String()))
+		if (fSettings.IsHidden(game))
 			continue;
 		if (std::find(categories.begin(), categories.end(), game.system)
 				== categories.end())
@@ -225,7 +225,12 @@ LauncherView::Draw(BRect updateRect)
 	float titleTop = bounds.bottom - kBottomBar - kTitleArea;
 	DrawCentered(this, game.name.String(),
 		BRect(0, titleTop, bounds.right, titleTop + 54), Font(44), kWhite);
-	DrawCentered(this, game.system.String(),
+	BString subtitle(game.system);
+	if (game.trouble == kGameTooHeavy)
+		subtitle << "  \xC2\xB7  " << B_TRANSLATE("too big for this computer");
+	else if (game.trouble == kGameDidNotStart)
+		subtitle << "  \xC2\xB7  " << B_TRANSLATE("it does not start");
+	DrawCentered(this, subtitle.String(),
 		BRect(0, titleTop + 52, bounds.right, titleTop + 78), Font(20, false),
 		kMist);
 	_DrawDots(bounds, titleTop + 88);
@@ -264,6 +269,21 @@ LauncherView::_DrawTopBar(BRect bounds)
 		pill.top + 34), kSun);
 	DrawText(this, minutes.String(), BPoint(pill.left + 50, pill.top + 30),
 		font, kWhite);
+
+	DrawParentsButton(this, _ParentsFrame(bounds));
+}
+
+
+/*!	The button to the parents' area, left of the minutes left. */
+BRect
+LauncherView::_ParentsFrame(BRect bounds) const
+{
+	BString minutes(B_TRANSLATE("%minutes% min"));
+	BString number;
+	number << fSettings.MinutesLeft();
+	minutes.ReplaceFirst("%minutes%", number.String());
+	float width = Font(22).StringWidth(minutes.String()) + 70;
+	return ParentsButtonFrame(bounds.right - 32 - width - 12);
 }
 
 
@@ -378,6 +398,26 @@ LauncherView::_DrawTile(int32 index, BRect frame, float closeness)
 		DrawCentered(this, initial, circle, Font(size * 0.58f), ink);
 	}
 
+	// a game this computer can't run sleeps: darker, with a sleepy face
+	if (game.trouble != kGameOK) {
+		FillRound(this, inner, radius - 6, (rgb_color){ 23, 48, 79, 170 });
+		float size = inner.Width() * 0.4f;
+		BRect face(inner.left + (inner.Width() - size) / 2 - size * 0.12f,
+			inner.top + inner.Height() * 0.36f, 0, 0);
+		face.right = face.left + size;
+		face.bottom = face.top + size;
+		DrawSleepy(this, face, (rgb_color){ 207, 224, 245, 255 }, kNight);
+
+		BFont label = Font(std::max(13.0f, 17 * (0.6f + 0.4f * closeness)));
+		const char* text = B_TRANSLATE("Sleeping");
+		float width = label.StringWidth(text) + 28;
+		BRect pill(inner.left + (inner.Width() - width) / 2,
+			inner.bottom - 44, inner.left + (inner.Width() + width) / 2,
+			inner.bottom - 14);
+		FillRound(this, pill, 15, kNightLight);
+		DrawCentered(this, text, pill, label, kWhite);
+	}
+
 	// the system, small in a corner
 	BFont font = Font(13);
 	BString system(game.system);
@@ -442,13 +482,20 @@ LauncherView::_DrawBottomBar(BRect bounds)
 	DrawText(this, B_TRANSLATE("Choose"), BPoint(forward.right + 14,
 		centerY + 9), Font(24, false), kWhite);
 
+	// a sleeping game does not promise to play
+	int32 index = _VisibleIndex(fSelected);
+	bool sleeping = index >= 0
+		&& fLibrary.GameAt(index).trouble != kGameOK;
 	BRect a(bounds.Width() / 2 + 60, centerY - 30, bounds.Width() / 2 + 120,
 		centerY + 26);
-	FillRound(this, a.OffsetByCopy(0, 4), 30, kGreenShadow);
-	FillRound(this, a, 30, kGreen);
-	DrawCentered(this, "A", a, Font(30), kWhite);
-	DrawText(this, B_TRANSLATE("Play!"), BPoint(a.right + 14, centerY + 10),
-		Font(30), kWhite);
+	FillRound(this, a.OffsetByCopy(0, 4), 30,
+		sleeping ? kNight : kGreenShadow);
+	FillRound(this, a, 30, sleeping ? kNightLight : kGreen);
+	DrawCentered(this, "A", a, Font(30), sleeping ? kMist : kWhite);
+	DrawText(this, sleeping ? B_TRANSLATE("Shh, it's sleeping")
+			: B_TRANSLATE("Play!"),
+		BPoint(a.right + 14, centerY + 10), Font(30),
+		sleeping ? kMist : kWhite);
 }
 
 
@@ -475,6 +522,10 @@ void
 LauncherView::MouseDown(BPoint where)
 {
 	where = ToLayout(where);
+	if (_ParentsFrame(LayoutBounds()).Contains(where)) {
+		Window()->PostMessage(kMsgOpenParents);
+		return;
+	}
 	if (_Categories().size() > 2
 		&& _CategoryFrame(LayoutBounds()).Contains(where)) {
 		_ChangeCategory(where.y < _CategoryFrame(LayoutBounds()).top + 22
@@ -545,7 +596,8 @@ LauncherView::_Start()
 	int32 index = _VisibleIndex(fSelected);
 	if (index < 0)
 		return;
-	fSounds.Start();
+	if (fLibrary.GameAt(index).trouble == kGameOK)
+		fSounds.Start();
 	BMessage message(kMsgStartGame);
 	message.AddInt32("index", index);
 	Window()->PostMessage(&message);

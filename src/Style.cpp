@@ -8,8 +8,13 @@
 
 #include <algorithm>
 
+#include <Catalog.h>
 #include <Shape.h>
 #include <View.h>
+
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "Style"
 
 
 namespace Style {
@@ -189,6 +194,93 @@ DrawMoon(BView* view, BRect frame, rgb_color color, rgb_color background)
 		-frame.Height() * 0.2f);
 	view->SetHighColor(background);
 	view->FillEllipse(cut);
+}
+
+
+void
+DrawSleepy(BView* view, BRect frame, rgb_color face, rgb_color ink)
+{
+	_UseAlpha(view);
+	float w = frame.Width();
+	float h = frame.Height();
+	view->SetHighColor(face);
+	view->FillEllipse(frame);
+
+	// the eyes closed: two arcs, the lower half of a circle
+	view->SetHighColor(ink);
+	view->SetPenSize(std::max(1.5f, w / 16));
+	view->SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
+	float eye = w * 0.22f;
+	float eyeTop = frame.top + h * 0.34f;
+	view->StrokeArc(BRect(frame.left + w * 0.2f, eyeTop,
+		frame.left + w * 0.2f + eye, eyeTop + eye * 0.8f), 200, 140);
+	view->StrokeArc(BRect(frame.right - w * 0.2f - eye, eyeTop,
+		frame.right - w * 0.2f, eyeTop + eye * 0.8f), 200, 140);
+	// a small round mouth, breathing slowly
+	float mouth = w * 0.13f;
+	view->FillEllipse(BRect(frame.left + (w - mouth) / 2,
+		frame.top + h * 0.64f, frame.left + (w + mouth) / 2,
+		frame.top + h * 0.64f + mouth));
+
+	// three "z", each larger, going up to the right
+	view->SetHighColor(face);
+	for (int i = 0; i < 3; i++) {
+		float size = w * (0.16f + 0.08f * i);
+		float left = frame.right - w * 0.08f + i * w * 0.16f;
+		float top = frame.top - i * h * 0.17f - size * 0.3f;
+		view->SetPenSize(std::max(1.5f, size / 5));
+		BPoint z[4] = {
+			BPoint(left, top),
+			BPoint(left + size, top),
+			BPoint(left, top + size),
+			BPoint(left + size, top + size)
+		};
+		view->StrokePolygon(z, 4, false);
+	}
+	view->SetPenSize(1);
+}
+
+
+void
+DrawLock(BView* view, BRect frame, rgb_color color)
+{
+	_UseAlpha(view);
+	float w = frame.Width();
+	float h = frame.Height();
+	view->SetHighColor(color);
+	view->SetPenSize(w / 6);
+	view->SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
+	// the shackle, then the body over its feet
+	BRect shackle(frame.left + w * 0.2f, frame.top, frame.right - w * 0.2f,
+		frame.top + h * 0.7f);
+	view->StrokeArc(shackle, 0, 180);
+	view->StrokeLine(BPoint(shackle.left, frame.top + h * 0.35f),
+		BPoint(shackle.left, frame.top + h * 0.5f));
+	view->StrokeLine(BPoint(shackle.right, frame.top + h * 0.35f),
+		BPoint(shackle.right, frame.top + h * 0.5f));
+	view->SetPenSize(1);
+	view->FillRoundRect(BRect(frame.left, frame.top + h * 0.45f, frame.right,
+		frame.bottom), w * 0.15f, w * 0.15f);
+}
+
+
+BRect
+ParentsButtonFrame(float right)
+{
+	BFont font = Font(20);
+	float width = font.StringWidth(B_TRANSLATE("Parents")) + 64;
+	return BRect(right - width, 14, right, 58);
+}
+
+
+void
+DrawParentsButton(BView* view, BRect frame)
+{
+	FillRound(view, frame, 22, kNightLight);
+	DrawLock(view, BRect(frame.left + 18, frame.top + 11, frame.left + 36,
+		frame.top + 33), kMist);
+	DrawText(view, B_TRANSLATE("Parents"), BPoint(frame.left + 46,
+		frame.top + 29), Font(20), kMist);
 }
 
 }	// namespace Style

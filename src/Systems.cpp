@@ -28,6 +28,7 @@ static const SystemInfo kSystems[] = {
 	{ "smd", "picodrive", "Mega Drive", "Sega_-_Mega_Drive_-_Genesis" },
 	{ "sms", "picodrive", "Master System", "Sega_-_Master_System_-_Mark_III" },
 	{ "gg", "picodrive", "Game Gear", "Sega_-_Game_Gear" },
+	{ "32x", "picodrive", "32X", "Sega_-_32X" },
 	{ "sfc", "snes9x2005", "Super Nintendo",
 		"Nintendo_-_Super_Nintendo_Entertainment_System" },
 	{ "smc", "snes9x2005", "Super Nintendo",
@@ -41,6 +42,10 @@ static const SystemInfo kSystems[] = {
 	{ "tic", "tic80", "TIC-80", NULL },
 	// a text file: the program to start, then one argument per line
 	{ "gioco", NULL, B_TRANSLATE_MARK("Haiku game"), NULL },
+	// measured on the AC100: virtualjaguar runs these at 11 to 33 frames a
+	// second out of 60
+	{ "j64", NULL, "Atari Jaguar", "Atari_-_Jaguar", true },
+	{ "jag", NULL, "Atari Jaguar", "Atari_-_Jaguar", true },
 };
 
 
