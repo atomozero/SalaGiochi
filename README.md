@@ -70,7 +70,7 @@ screens, nothing a child can break.
 ```
 
 Games for a console that is too much for the computer (the Atari Jaguar
-today), and games whose core could not start them, stay on the wall, asleep:
+and the Nintendo 64 today: `.j64 .jag`, `.z64 .n64 .v64`), and games whose core could not start them, stay on the wall, asleep:
 a dimmed tile with a sleeping face. Choosing one says, kindly, that it is
 sleeping, and nothing starts.
 

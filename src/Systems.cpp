@@ -46,6 +46,11 @@ static const SystemInfo kSystems[] = {
 	// second out of 60
 	{ "j64", NULL, "Atari Jaguar", "Atari_-_Jaguar", true },
 	{ "jag", NULL, "Atari Jaguar", "Atari_-_Jaguar", true },
+	// parallel-n64 (software RDP) on the AC100: Super Mario 64 at about 21
+	// frames a second out of 60, with both cores drawing
+	{ "z64", NULL, "Nintendo 64", "Nintendo_-_Nintendo_64", true },
+	{ "n64", NULL, "Nintendo 64", "Nintendo_-_Nintendo_64", true },
+	{ "v64", NULL, "Nintendo 64", "Nintendo_-_Nintendo_64", true },
 };
 
 
