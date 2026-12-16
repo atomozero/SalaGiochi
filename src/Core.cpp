@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <new>
+
 #include <Autolock.h>
 #include <File.h>
 #include <SoundPlayer.h>
@@ -102,6 +104,24 @@ write_file(const char* path, const void* data, size_t size)
 }
 
 
+/*!	A copy of the game, taken on the game thread, for a thread of its own
+	to write: the disk does not hold the game up.
+*/
+struct PendingSave {
+	BString		statePath;
+	void*		state = NULL;
+	size_t		stateSize = 0;
+	BString		memoryPath;
+	void*		memory = NULL;
+	size_t		memorySize = 0;
+};
+
+
+// how often the game is saved while it is played, besides when it is
+// paused or closed: a power cut or a crash loses no more than this
+static const bigtime_t kAutoSaveInterval = 2 * 60 * 1000000LL;
+
+
 //	#pragma mark -
 
 
@@ -139,6 +159,7 @@ Core::Core(const BMessenger& target, Gamepad* gamepad)
 	fStartWasDown(false),
 	fCoinFrames(0),
 	fThread(-1),
+	fSaveThread(-1),
 	fPauseSem(-1),
 	fQuit(false),
 	fPaused(false),
@@ -309,6 +330,12 @@ Core::Stop()
 		status_t result;
 		wait_for_thread(fThread, &result);
 		fThread = -1;
+	}
+	// an autosave still being written must not land after the last save
+	if (fSaveThread >= 0) {
+		status_t result;
+		wait_for_thread(fSaveThread, &result);
+		fSaveThread = -1;
 	}
 
 	if (fSoundPlayer != NULL) {
@@ -856,15 +883,29 @@ Core::_Run()
 {
 	const bigtime_t frameTime = (bigtime_t)(1000000 / fAVInfo.timing.fps);
 	bigtime_t next = system_time();
+	bigtime_t lastSave = next;
+	bool playedSinceSave = false;
 
 	while (!fQuit) {
 		if (fPaused) {
+			if (playedSinceSave) {
+				_AutoSave();
+				playedSinceSave = false;
+				lastSave = system_time();
+			}
 			acquire_sem(fPauseSem);
 			next = system_time();
 			continue;
 		}
 
 		fRun();
+		playedSinceSave = true;
+
+		if (system_time() - lastSave >= kAutoSaveInterval) {
+			_AutoSave();
+			playedSinceSave = false;
+			lastSave = system_time();
+		}
 
 		if (fSoundPlayer != NULL) {
 			// the sound card sets the pace: wait while enough is queued
@@ -935,6 +976,75 @@ Core::_LoadState()
 	if (!fUnserialize(data, size))
 		fprintf(stderr, "SalaGiochi: could not restore %s\n", path.String());
 	free(data);
+}
+
+
+/*!	On the game thread, between two frames: copies the game and its saved
+	memory, and leaves the writing to a thread of its own. When the last
+	autosave is still being written, this one is skipped.
+*/
+void
+Core::_AutoSave()
+{
+	if (fSaveThread >= 0) {
+		thread_info info;
+		if (get_thread_info(fSaveThread, &info) == B_OK)
+			return;
+		status_t result;
+		wait_for_thread(fSaveThread, &result);
+		fSaveThread = -1;
+	}
+
+	PendingSave* save = new(std::nothrow) PendingSave;
+	if (save == NULL)
+		return;
+	if (fSerializeSize != NULL && fSerialize != NULL) {
+		size_t size = fSerializeSize();
+		void* data = size > 0 ? malloc(size) : NULL;
+		if (data != NULL && fSerialize(data, size)) {
+			save->statePath << fSaveBase << ".state";
+			save->state = data;
+			save->stateSize = size;
+		} else
+			free(data);
+	}
+	if (fGetMemoryData != NULL && fGetMemorySize != NULL) {
+		void* memory = fGetMemoryData(RETRO_MEMORY_SAVE_RAM);
+		size_t size = fGetMemorySize(RETRO_MEMORY_SAVE_RAM);
+		void* copy = memory != NULL && size > 0 ? malloc(size) : NULL;
+		if (copy != NULL) {
+			memcpy(copy, memory, size);
+			save->memoryPath << fSaveBase << ".srm";
+			save->memory = copy;
+			save->memorySize = size;
+		}
+	}
+	if (save->state == NULL && save->memory == NULL) {
+		delete save;
+		return;
+	}
+
+	fSaveThread = spawn_thread(_WriteSaves, "game autosave",
+		B_LOW_PRIORITY, save);
+	if (fSaveThread < 0 || resume_thread(fSaveThread) != B_OK) {
+		fSaveThread = -1;
+		_WriteSaves(save);
+	}
+}
+
+
+status_t
+Core::_WriteSaves(void* data)
+{
+	PendingSave* save = (PendingSave*)data;
+	if (save->state != NULL)
+		write_file(save->statePath.String(), save->state, save->stateSize);
+	if (save->memory != NULL)
+		write_file(save->memoryPath.String(), save->memory, save->memorySize);
+	free(save->state);
+	free(save->memory);
+	delete save;
+	return B_OK;
 }
 
 

@@ -75,6 +75,7 @@ private:
 									size_t size,
 									const media_raw_audio_format& format);
 	static	status_t			_ThreadEntry(void* data);
+	static	status_t			_WriteSaves(void* data);
 
 			bool				_HandleEnvironment(unsigned command,
 									void* data);
@@ -93,6 +94,7 @@ private:
 			void				_SaveMemory();
 			void				_LoadState();
 			void				_SaveState();
+			void				_AutoSave();
 			void				_SetupBitmaps(unsigned width,
 									unsigned height);
 			void				_StartAudio();
@@ -144,6 +146,7 @@ private:
 			int32				fCoinFrames;	// of the coin sequence left
 
 			thread_id			fThread;
+			thread_id			fSaveThread;	// writes an autosave
 			sem_id				fPauseSem;
 			std::atomic<bool>	fQuit;
 			std::atomic<bool>	fPaused;
