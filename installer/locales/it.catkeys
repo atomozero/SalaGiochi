@@ -1,4 +1,4 @@
-1	italian	application/x-vnd.atomozero-SalaGiochi-Installer	2978008347
+1	italian	application/x-vnd.atomozero-SalaGiochi-Installer	2038509339
 %name%: it can't be moved to the Trash	Installer		%name%: non si può spostare nel Cestino
 %name%: moved to the Trash (%other% stays)	Installer		%name%: spostato nel Cestino (resta %other%)
 Drop the games here: files, zip or 7z archives and folders. They are copied to the %folder% folder in your home, with the picture of the box when one can be found, and SalaGiochi shows them right away.	Installer		Trascina qui i giochi: file, archivi zip o 7z e cartelle. Vengono copiati nella cartella %folder% della tua home, con la foto della scatola quando si trova, e SalaGiochi li mostra subito.
